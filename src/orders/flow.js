@@ -129,8 +129,9 @@
 
     /* Rechnung */
     h += `<section class="rvcard glass"><div class="rvbill"><span>${L('Artikel','Items')}</span><span>${ids.length}</span></div>
-      <div class="rvbill"><span>${L('Service von Goodwill','Goodwill service')}</span><b>${L('Kostenlos','Free')}</b></div>
-      <p class="sub" style="margin-top:6px">${L('Der Service von Goodwill ist kostenlos – Sie zahlen keine Gebühr.','Goodwill’s service is free – you pay no fee.')}</p></section>
+      <div class="rvbill"><span>${L('Vergütung für den Helfer','Payment for the helper')}</span><b>${eurTxt(Math.min(70, 30 + 5*(ids.length-1)) / 10)}</b></div>
+      <div class="rvbill"><span>${L('Servicegebühr','Service fee')}</span><b>${L('8 % des Einkaufs','8 % of the shopping')}</b></div>
+      <p class="sub" style="margin-top:6px">${L('Dazu kommt der Einkauf laut Kassenbon. Abgebucht wird erst, wenn Sie die Lieferung bestätigen.','Plus the shopping as on the receipt. Your card is only charged once you confirm the delivery.')}</p></section>
       <p class="sub" style="text-align:center;margin:4px 0 0">${L('Es gelten unsere ','Our ')}<button class="lnkbtn" type="button" data-a="policies" style="padding:0">${L('Richtlinien','policies apply')}</button></p>`;
 
     $('rvBody').innerHTML = h;
@@ -140,7 +141,9 @@
     $('rvDraft').textContent = L('Später weiter bestellen (Entwurf speichern)','Order later (save as draft)');
     $('rvDraft').classList.toggle('hidden', RT.adding);
   }
-  const freqTxt = () => A.state.freq ? ({w1:L('jede Woche','every week'),w2:L('alle 2 Wochen','every 2 weeks'),m1:L('jeden Monat','every month')})[A.state.freq] : '';
+  // shortcut: helper payment mirrors credits_for() in backend/rules.py (10 credits = 1 €); load it from the API if it ever changes often
+  const eurTxt = n => n.toLocaleString(en()?'en-GB':'de-DE',{style:'currency',currency:'EUR'});
+  const freqTxt = () => freqLabel(A.state.freq);
 
   function onReviewClick(e){
     const b = e.target.closest('[data-a]'); if(!b) return;
@@ -172,6 +175,39 @@
       <button class="hb primary" type="button" data-a="go">${I.check}${needsOk ? L('Ja, zur Freigabe senden','Yes, send for approval') : RT.adding ? L('Ja, ergänzen','Yes, add them') : L('Ja, jetzt bestellen','Yes, order now')}</button>
       <button class="hb ghost" type="button" data-a="more">${I.plus}${L('Noch etwas hinzufügen','Add something else')}</button>
       <button class="hb plain" type="button" data-a="cancel">${L('Zurück','Back')}</button>`);
+  }
+
+  /* ---------- Mit Backend: Bestellung an den Server, Betrag auf der Karte vormerken (Stripe) ---------- */
+  const live = () => !!(window.GWApi && GWApi.on && GWApi.loggedIn());
+  // shortcut: fixed maximum for the shopping until the app asks for a budget; the card hold adds payout + 8 % on top
+  const BUDGET_CENTS = 5000;
+  async function placeLive(){
+    const st = A.state;
+    // shortcut: an addition to a running request becomes its own order with its own hold; merge on the server once helpers ask for it
+    const items = cartIds().map(id => { const it = A.getItem(id); return {id: it.custom ? null : id, name: iName(it).slice(0,60), qty: st.cart[id]}; });
+    let r, stripe;
+    try{
+      const forSenior = window.GWRole && GWRole.role() === 'guard' ? GWRole.forSenior() : null;   // guardian ordering on someone's behalf
+      r = await GWApi.call('/orders', {items, budget_cents: BUDGET_CENTS, slot: RT.adding ? null : RT.sel, for_senior: forSenior,
+        note: ($('note').value||'').trim().slice(0,500), substitutes: $('subst').checked});
+      stripe = await GWApi.stripe();
+    }catch(e){ return A.toast(L('Bestellung konnte nicht gesendet werden. Bitte noch einmal versuchen.','The order could not be sent. Please try again.')); }
+    const elements = stripe.elements({clientSecret: r.client_secret, locale: LANG});
+    fopen(`${grab}<h3 class="stitle">${L('Mit Karte bezahlen','Pay by card')}</h3>
+      <p class="sub" style="color:var(--mute);font-size:.92rem;text-align:center">${L('Auf Ihrer Karte werden bis zu '+eurTxt(r.hold_cents/100)+' vorgemerkt. Abgebucht wird erst, wenn Sie die Lieferung bestätigen – nur der Einkauf laut Kassenbon, die Vergütung für den Helfer und 8 %.',
+        'Up to '+eurTxt(r.hold_cents/100)+' will be reserved on your card. It is only charged once you confirm the delivery – just the shopping as on the receipt, the helper’s payment and 8 %.')}</p>
+      <div id="payEl"></div><p id="payErr" role="alert" style="color:#B3261E;font-weight:600;text-align:center"></p>
+      <button class="hb primary" type="button" data-a="pay">${I.check}${L('Betrag vormerken und bestellen','Reserve and place order')}</button>
+      <button class="hb plain" type="button" data-a="cancel">${L('Abbrechen','Cancel')}</button>`);
+    elements.create('payment').mount('#payEl');
+    RT.pay = {stripe, elements};
+  }
+  async function payNow(btn){
+    if(!RT.pay) return;
+    btn.disabled = true;
+    const {error} = await RT.pay.stripe.confirmPayment({elements: RT.pay.elements, redirect: 'if_required'});
+    if(error){ $('payErr').textContent = error.message; btn.disabled = false; return; }
+    RT.pay = null; fclose(); commit();   // the hold is in place; the server opens the order when Stripe confirms it
   }
 
   function commit(){
@@ -245,15 +281,18 @@
     fopen(`${grab}<h3 class="stitle">${exists?L('Ihre Vertrauensperson','Your trusted person'):L('Vertrauensperson hinzufügen','Add a trusted person')}</h3>
       <p class="hs-sub" style="text-align:center;color:var(--mute);font-size:.92rem;margin-top:-6px">${L('Eine Person, die Ihnen beim Bestellen helfen darf – nur mit Ihrer Zustimmung.','Someone who may help you order – only with your consent.')}</p>
       <input class="finput" id="careName" type="text" placeholder="${L('Name, z. B. Anna','Name, e.g. Anna')}" value="${esc(d.name)}" autocomplete="off" aria-label="${L('Name','Name')}">
+      ${live() ? `<input class="finput" id="carePhone" type="tel" inputmode="tel" placeholder="${L('Handynummer der Person','Their mobile number')}" value="${esc(d.phone||'')}" autocomplete="off" aria-label="${L('Handynummer','Mobile number')}">
+      <p class="sub" style="color:var(--mute);font-size:.84rem;margin-top:-6px">${L('Die Person meldet sich mit dieser Nummer in Goodwill an und wählt „Betreuer“.','The person signs in to Goodwill with this number and chooses “Guardian”.')}</p>` : ''}
       <div class="relchips" role="group" aria-label="${L('Beziehung','Relationship')}">${RELS.map((r,i)=>`<button type="button" class="${d.rel===i?'on':''}" data-a="rel" data-i="${i}">${en()?r[1]:r[0]}</button>`).join('')}</div>
       <div>
         <div class="tgl"><span class="tx"><b>${L('Darf meine Bestellungen sehen','May see my orders')}</b><small>${L('Damit sie wissen, was unterwegs ist.','So they know what is on its way.')}</small></span>${sw(d.canSee,'canSee')}</div>
         <div class="tgl"><span class="tx"><b>${L('Darf für mich bestellen','May order for me')}</b><small>${L('Zum Beispiel, wenn es mir nicht gut geht.','For example, when I am not feeling well.')}</small></span>${sw(d.canOrder,'canOrder')}</div>
         <div class="tgl"><span class="tx"><b>${L('Muss meine Bestellungen freigeben','Must approve my orders')}</b><small>${L('Ich schicke Bestellungen erst ab, wenn sie zugestimmt hat.','My orders are only sent once they approve.')}</small></span>${sw(d.approval,'approval')}</div>
       </div>
-      <p class="sub" style="color:var(--mute);font-size:.84rem">${L('Sie können das jederzeit ändern. In der Testversion wird keine Einladung verschickt.','You can change this at any time. No invitation is sent in this test version.')}</p>
+      <p class="sub" style="color:var(--mute);font-size:.84rem">${live() ? L('Sie können das jederzeit ändern.','You can change this at any time.') : L('Sie können das jederzeit ändern. In der Testversion wird keine Einladung verschickt.','You can change this at any time. No invitation is sent in this test version.')}</p>
       <button class="hb primary" type="button" data-a="care-save" ${d.name.trim()?'':'disabled'}>${L('Speichern','Save')}</button>
-      ${exists ? `<button class="hb ghost" type="button" data-a="care-view">${I.people}${L('Ansicht der Vertrauensperson (Demo)','Trusted person’s view (demo)')}</button><button class="hb danger" type="button" data-a="care-del">${L('Entfernen','Remove')}</button>` : ''}
+      ${exists && !live() ? `<button class="hb ghost" type="button" data-a="care-view">${I.people}${L('Ansicht der Vertrauensperson (Demo)','Trusted person’s view (demo)')}</button>` : ''}
+      ${exists ? `<button class="hb danger" type="button" data-a="care-del">${L('Entfernen','Remove')}</button>` : ''}
       <button class="hb plain" type="button" data-a="cancel">${L('Schließen','Close')}</button>`);
     const inp = $('careName'); if(inp) inp.oninput = e=>{ careDraft.name = e.target.value; const sb = fs().querySelector('[data-a=care-save]'); if(sb) sb.disabled = !careDraft.name.trim(); };
   }
@@ -289,8 +328,44 @@
   function chatInit(){
     if(!RT.chat) RT.chat = [{from:'h', en:'Hi Mrs. Weber, I’m at the supermarket now. The apples are sold out – would you like pears instead?', de:'Hallo Frau Weber, ich bin jetzt im Supermarkt. Die Äpfel sind ausverkauft – möchten Sie stattdessen Birnen?', orig:false}];
   }
-  function openChat(){
+  function openChat(oid){
+    if(live()){
+      if(typeof oid === 'string') return liveChat(oid);
+      return GWApi.call('/orders/mine').then(list=>{
+        const o = list.find(x=>x.helper_id && ['accepted','shopping','receipt_uploaded','delivered'].includes(x.state));
+        if(o) liveChat(o.id); else A.toast(L('Sobald ein Helfer zugesagt hat, können Sie ihm hier schreiben.','Once a helper has accepted, you can write to them here.'));
+      }).catch(()=>A.toast(L('Nachrichten konnten nicht geladen werden.','Messages could not be loaded.')));
+    }
     chatInit(); RT.chatUnread=false; renderChat(); renderFlowReq();
+  }
+
+  /* Mit Backend: echte Nachrichten pro Bestellung, der Server übersetzt Deutsch <-> Englisch */
+  let chatPoll = null;
+  async function liveChat(oid, msgs){
+    try{ msgs = msgs || await GWApi.call('/orders/'+oid+'/messages'); }
+    catch(e){ return A.toast(L('Nachrichten konnten nicht geladen werden.','Messages could not be loaded.')); }
+    const typed = $('chatIn') && RT.sheet && RT.sheet.oid===oid ? $('chatIn').value : '';
+    const html = msgs.map(m=>{
+      const foreign = m.sender_lang !== LANG && m.body_translated, show = foreign ? m.body_translated : m.body;
+      return `<div class="bub ${m.mine?'u':'h'}">${esc(show)}${foreign ? `<small>${L('Automatisch übersetzt','Translated automatically')}</small><span class="orig">${esc(m.body)}</span>` : ''}</div>`;
+    }).join('') || `<p class="hs-note" style="text-align:center">${L('Noch keine Nachrichten.','No messages yet.')}</p>`;
+    fopen(`${grab}<h3 class="stitle" id="hsT">${L('Nachrichten','Messages')}</h3>
+      <div class="chatlist" id="chatList">${html}</div>
+      <div class="quick">${QUICK.map((q,i)=>`<button type="button" data-a="lquick" data-i="${i}">${esc(en()?q.en:q.de)}</button>`).join('')}</div>
+      <form class="chatform" id="chatForm" autocomplete="off"><input class="finput" id="chatIn" type="text" maxlength="1000" placeholder="${L('Nachricht schreiben …','Write a message …')}" aria-label="${L('Nachricht','Message')}"><button type="submit" aria-label="${L('Senden','Send')}">${I.send}</button></form>
+      <button class="hb plain" type="button" data-a="cancel">${L('Schließen','Close')}</button>`);
+    RT.sheet = {kind:'chat-live', oid};
+    $('chatIn').value = typed;
+    const cl = $('chatList'); if(cl) cl.scrollTop = cl.scrollHeight;
+    $('chatForm').onsubmit = e=>{ e.preventDefault(); const v=$('chatIn').value.trim(); if(v){ $('chatIn').value=''; sendLive(oid, v); } };
+    clearInterval(chatPoll);
+    // shortcut: polls every 5 s while the chat is open; switch to Supabase Realtime if chats get busy
+    chatPoll = setInterval(()=>{ if(!(RT.sheet && RT.sheet.oid===oid) || fs().classList.contains('hidden')) return clearInterval(chatPoll);
+      GWApi.call('/orders/'+oid+'/messages').then(m=>{ if(RT.sheet && RT.sheet.oid===oid && m.length !== $('chatList').children.length) liveChat(oid, m); }).catch(()=>{}); }, 5000);
+  }
+  function sendLive(oid, text){
+    GWApi.call('/orders/'+oid+'/messages', {text}).then(m=>liveChat(oid, m))
+      .catch(()=>A.toast(L('Nachricht konnte nicht gesendet werden.','Message could not be sent.')));
   }
   function renderChat(){
     const msgs = RT.chat.map((m,i)=>{
@@ -321,10 +396,10 @@
   const POL = [
     {id:'terms', t:['Nutzungsbedingungen (Kurzfassung)','Terms of use (short version)'], p:[
       ['Goodwill vermittelt Nachbarschaftshilfe bei kleinen Alltagsaufgaben, zum Beispiel Einkaufen. Goodwill ist kein Händler und liefert nicht selbst.','Goodwill connects neighbours for small everyday tasks such as shopping. Goodwill is not a retailer and does not deliver itself.'],
-      ['Der Service ist für Sie kostenlos.','The service is free for you.'],
+      ['Sie zahlen den Einkauf laut Kassenbon, die Vergütung des Helfers (3 bis 7 €) und 8 % Servicegebühr auf den Einkauf.','You pay the shopping as on the receipt, the helper’s payment (€3 to €7) and an 8 % service fee on the shopping.'],
       ['Helfer sind Privatpersonen und helfen freiwillig – sie sind keine Angestellten von Goodwill.','Helpers are private people who help voluntarily – they are not employees of Goodwill.'],
       ['Vorschlag: Nicht vermittelt werden Alkohol, Tabak, rezeptpflichtige Medikamente und Bargeld-Besorgungen.','Proposal: we do not arrange alcohol, tobacco, prescription medicine or cash errands.'],
-      ['__TODO__ Zahlungsweg für die Artikel festlegen.','__TODO__ Define how items are paid for.']]},
+      ['Bezahlt wird per Karte über Stripe. Bei der Bestellung wird ein Höchstbetrag vorgemerkt, abgebucht wird erst nach Ihrer Bestätigung und nur der tatsächliche Betrag.','Payment is by card via Stripe. A maximum amount is reserved when you order; your card is only charged after you confirm, and only the actual amount.']]},
     {id:'orders', t:['Bestellen, ändern, stornieren','Ordering, changing, cancelling'], p:[
       ['Jede Bestellung bestätigen Sie zweimal: erst prüfen, dann verbindlich abschicken.','You confirm every order twice: first review, then place it.'],
       ['Sie können Ihre Bestellung ergänzen, bis der Helfer mit dem Einkauf beginnt.','You can add to your order until the helper starts shopping.'],
@@ -420,11 +495,28 @@
     const b = e.target.closest('[data-a]'); if(!b) return;
     const a = b.dataset.a;
     if(a==='cancel') return fclose();
-    if(a==='go'){ fclose(); return commit(); }
+    if(a==='go'){ fclose(); return live() && !RT.onBehalf ? placeLive() : commit(); }
+    if(a==='pay') return payNow(b);
     if(a==='more'){ fclose(); return onMore(); }
-    if(a==='pick'){ FL.area=b.dataset.id; save(); renderAreaUI(); const fr=RT.sheet&&RT.sheet.fromReview; fclose(); if(fr) renderReview(); else A.toast(L('Gebiet gespeichert: ','District saved: ')+area().n); return; }
-    if(a==='rel'){ careDraft.rel=+b.dataset.i; careDraft.name=($('careName')||{}).value||careDraft.name; return renderCareSheet(); }
-    if(a==='tg'){ careDraft.name=($('careName')||{}).value||careDraft.name; careDraft[b.dataset.k]=!careDraft[b.dataset.k]; return renderCareSheet(); }
+    if(a==='pick'){ FL.area=b.dataset.id; save(); renderAreaUI(); if(live() && window.GWOnboard) GWOnboard.syncProfile().catch(()=>{}); const fr=RT.sheet&&RT.sheet.fromReview; fclose(); if(fr) renderReview(); else A.toast(L('Gebiet gespeichert: ','District saved: ')+area().n); return; }
+    if(a==='rel'||a==='tg'){ careDraft.name=($('careName')||{}).value||careDraft.name; careDraft.phone=($('carePhone')||{}).value||careDraft.phone; }
+    if(a==='rel'){ careDraft.rel=+b.dataset.i; return renderCareSheet(); }
+    if(a==='tg'){ careDraft[b.dataset.k]=!careDraft[b.dataset.k]; return renderCareSheet(); }
+    if(a==='care-save' && live()){   // with the backend: link the person's Goodwill account by phone number
+      careDraft.name = careDraft.name.trim(); careDraft.phone = (($('carePhone')||{}).value||'').trim();
+      if(!careDraft.phone) return A.toast(L('Bitte die Handynummer der Person eingeben.','Please enter the person’s mobile number.'));
+      return GWApi.call('/guardian-links', {phone: careDraft.phone, needs_approval: careDraft.approval, can_see: careDraft.canSee, can_order: careDraft.canOrder})
+        .then(r=>{ FL.care = Object.assign({}, careDraft, {gid: r.guardian_id}); save(); renderCareUI(); fclose();
+          A.toast(L(careDraft.name+' ist jetzt Ihre Vertrauensperson',careDraft.name+' is now your trusted person')); })
+        .catch(e=>A.toast(/no guardian/.test(e.message)
+          ? L('Unter dieser Nummer gibt es noch kein Goodwill-Konto als Betreuer. Bitten Sie die Person, sich zuerst anzumelden.','There is no Goodwill guardian account with this number yet. Ask the person to sign up first.')
+          : L('Das konnte nicht gespeichert werden.','That could not be saved.')));
+    }
+    if(a==='care-del' && live() && FL.care && FL.care.gid){
+      return GWApi.call('/guardian-links/remove', {guardian_id: FL.care.gid})
+        .then(()=>{ FL.care=null; RT.approval=null; save(); renderCareUI(); renderFlowReq(); fclose(); A.toast(L('Vertrauensperson entfernt','Trusted person removed')); })
+        .catch(()=>A.toast(L('Das konnte nicht gespeichert werden.','That could not be saved.')));
+    }
     if(a==='care-save'){ careDraft.name=careDraft.name.trim(); FL.care=careDraft; save(); renderCareUI(); fclose(); A.toast(L(careDraft.name+' ist jetzt Ihre Vertrauensperson',careDraft.name+' is now your trusted person')); return; }
     if(a==='care-del'){ FL.care=null; RT.approval=null; save(); renderCareUI(); renderFlowReq(); fclose(); A.toast(L('Vertrauensperson entfernt','Trusted person removed')); return; }
     if(a==='care-view') return openCareView();
@@ -433,6 +525,7 @@
     if(a==='order-for'){ fclose(); RT.onBehalf=true; const st=A.state; st.cart={}; st.order=[]; st.queue=[]; st.custom={}; st.nav=['home']; A.startRequest(null); A.toast(L('Sie bestellen für Frau Weber','You are ordering for Mrs. Weber')); return; }
     if(a==='orig'){ const m=RT.chat[+b.dataset.i]; m.orig=!m.orig; return renderChat(); }
     if(a==='quick'){ const q=QUICK[+b.dataset.i]; return sendChat({de:q.de,en:q.en}, q.r); }
+    if(a==='lquick'){ const q=QUICK[+b.dataset.i]; return sendLive(RT.sheet.oid, en()?q.en:q.de); }
   }
   function onMore(){
     /* Aus Bestätigung: zurück zur Auswahl (Warenkorb bleibt). Von „Gesendet“: Ergänzung zur laufenden Anfrage. */
@@ -499,6 +592,6 @@
 
   if(simple) applySimple(true, true);
   render();
-  window.GWFlow = {review, render, reset, slotText, buyAgainHTML, openChat, resumeDraft,
+  window.GWFlow = {plan:()=>{ RT.sel = {mode:'plan', day:0, slot:null}; }, review, render, reset, slotText, buyAgainHTML, openChat, resumeDraft,
     info:()=>{ chatInit(); return {chat:RT.chat, chatUnread:RT.chatUnread, draft:FL.draft, approval:RT.approval, care:FL.care}; }};
 })();

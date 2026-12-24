@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+python-multipart==0.0.20
+psycopg[binary]==3.2.9
+pyjwt[crypto]==2.10.1
+stripe==12.2.0
+httpx==0.28.1
+python-dotenv==1.1.0
+# tests and the Open Food Facts script
+pytest==8.3.5
+duckdb==1.3.0

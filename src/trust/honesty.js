@@ -77,6 +77,17 @@
     save();
   }
 
+  /* Mit Backend: die echte Bestellung bestätigen (löst Zahlung und Credits aus) oder ein Problem melden.
+     Die Punkte rechnet der Server; die Anzeige hier bleibt bis zur Umstellung die Demo. */
+  function settleLive(ok, reasons){
+    const api = window.GWApi; if(!(api && api.on && api.loggedIn())) return;
+    const states = ok ? ['receipt_uploaded','delivered'] : ['accepted','shopping','receipt_uploaded','delivered'];
+    api.call('/orders/mine')
+      .then(list => { const o = list.find(x => states.includes(x.state)); return o && api.call('/orders/'+o.id+(ok?'/confirm':'/problem'), ok ? {} : {reasons}); })
+      .then(r => { if(r) GWApp.toast(ok ? L('Bestätigt – danke! Die Zahlung wird jetzt abgeschlossen.','Confirmed – thank you! The payment is now completed.') : L('Ihre Meldung ist bei Goodwill angekommen.','Goodwill has received your report.')); })
+      .catch(() => GWApp.toast(L('Das konnte nicht gespeichert werden. Bitte später noch einmal versuchen.','That could not be saved. Please try again later.')));
+  }
+
   /* ---------- Dialog ---------- */
   let V = {id:'akash', view:'profile', sel:{}};
   const sheet = () => $('hsheet');
@@ -167,8 +178,8 @@
     else if(a==='rate'){ V.view='rate'; }
     else if(a==='problem'){ V.view='problem'; V.sel={}; }
     else if(a==='tog'){ V.sel[b.dataset.k] = !V.sel[b.dataset.k]; }
-    else if(a==='ok'){ rate(V.id,true); V.view='result'; }
-    else if(a==='send'){ const k=Object.keys(V.sel).filter(x=>V.sel[x]); if(!k.length) return; rate(V.id,false,k); V.view='result'; }
+    else if(a==='ok'){ settleLive(true); rate(V.id,true); V.view='result'; }
+    else if(a==='send'){ const k=Object.keys(V.sel).filter(x=>V.sel[x]); if(!k.length) return; settleLive(false,k); rate(V.id,false,k); V.view='result'; }
     else if(a==='demo-new'){ S.pending=true; save(); }
     else if(a==='demo-reset'){ S=seed(); save(); }
     renderSheet();

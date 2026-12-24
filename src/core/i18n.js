@@ -41,7 +41,12 @@ const EN_ITEMS = {
 };
 const CATS_EN = {all:'All', food:'Groceries', med:'Medicine', home:'Household', other:'Other'};
 const FREQ = {w1:['jede Woche','every week'], w2:['alle 2 Wochen','every 2 weeks'], m1:['jeden Monat','every month']};
-const freqLabel = k => k ? FREQ[k][LANG==='en'?1:0] : '';
+/* Eigener Abstand: 'c10d' = alle 10 Tage, 'c3w' = alle 3 Wochen */
+const freqLabel = k => {
+  if(FREQ[k]) return FREQ[k][LANG==='en'?1:0];
+  const m = /^c(\d+)([dw])$/.exec(k || '');
+  return m ? L('alle ','every ')+m[1]+(m[2]==='d' ? L(' Tage',' days') : L(' Wochen',' weeks')) : '';
+};
 
 /* Mehrwort-Ausdrücke vereinheitlichen (nur Englisch, für die Spracheingabe) */
 const EN_PHRASES = [
@@ -94,22 +99,22 @@ const DICT = {
  /* Start */
  'Gemeinsam für ein besseres Morgen.':'Together for a better tomorrow.','Ansicht':'View','Teilen Sie Ihre Geschichte':'Share your story','Ideen und gute Taten als Video – jetzt ansehen':'Ideas and acts of kindness on video – watch now',
  'Gefällt mir':'Like','Teilen':'Share','Abonnieren':'Subscribe','Video posten':'Post a video','Ton':'Sound','Ihr Video':'Your video','Gerade von Ihnen gepostet.':'Just posted by you.',
- 'Hilfe im Alltag':'Everyday help','Tierschutz':'Animal welfare','Umwelt':'Environment','Ehrenamt':'Volunteering','Hilfe gesucht':'Help wanted','Rettung':'Rescue',
- 'Ein Stück Weg gemeinsam – Hilfe, die ankommt.':'Part of the way together – help that arrives.',
- 'Dieser Hund braucht ein Zuhause. Tierheime in Ihrer Nähe helfen.':'This dog needs a home. Shelters near you can help.',
- 'Freiwillige räumen das Flussufer auf – jede Hand zählt.':'Volunteers clean up the riverbank – every hand counts.',
- 'Ein Brot, ein Lächeln – so einfach kann Helfen sein.':'A loaf of bread, a smile – helping can be that simple.',
- 'Manchmal fällt es schwer, um Hilfe zu bitten. Schauen Sie hin.':'Sometimes it is hard to ask for help. Take notice.',
- 'Einsatzkräfte helfen, wenn jede Minute zählt.':'Emergency crews help when every minute counts.',
- 'Im Tierheim warten viele Tiere auf einen Menschen wie Sie.':'Many shelter animals are waiting for someone like you.',
- 'Ein sauberer Strand beginnt mit einem einzigen Müllsack.':'A clean beach starts with a single rubbish bag.',
- 'Alltagshilfe von Menschen aus Ihrer Nachbarschaft – kostenlos.':'Everyday help from people in your neighbourhood – free of charge.',
+ 'Hilfe im Alltag':'Everyday help','Tierschutz':'Animal welfare','Umwelt':'Environment','Ehrenamt':'Volunteering','Hilfe gesucht':'Help wanted','Rettung':'Rescue','Gemeinschaft':'Community',
+ 'Eine warme Mahlzeit, geteilt mit Menschen in Not.':'A warm meal, shared with people in need.',
+ 'Zeit schenken – ein Besuch bei älteren Nachbarn macht den Tag hell.':'Give your time – a visit to older neighbours brightens the day.',
+ 'Gemeinsam geschafft – Ehrenamt verbindet.':'Done together – volunteering brings people together.',
+ 'Junge Freiwillige räumen die Natur auf – jede Hand zählt.':'Young volunteers clean up nature – every hand counts.',
+ 'Ein Team, ein Ziel: Helfen in Ihrer Nachbarschaft.':'One team, one goal: helping in your neighbourhood.',
+ 'Flaschen sammeln, richtig trennen – kleine Schritte, große Wirkung.':'Collect bottles, sort them right – small steps, big impact.',
+ 'Ein Nachmittag draußen – und die Natur ist wieder sauber.':'One afternoon outdoors – and nature is clean again.',
+ 'Mitmachen statt zuschauen – beim nächsten Aufräumtag sind Sie dabei.':'Join in instead of watching – be there at the next clean-up day.',
+ 'Alltagshilfe von Menschen aus Ihrer Nachbarschaft.':'Everyday help from people in your neighbourhood.',
  'Einmalige Hilfe':'One-time help','Schnelle Anfrage für das, was Sie brauchen':'A quick request for what you need',
  'Regelmäßige Unterstützung':'Regular support','Wiederkehrende Hilfe einrichten':'Set up recurring help',
  'Benachrichtigungen':'Notifications','Junge Menschen helfen Senioren beim Einkaufen':'Young people helping seniors with their shopping',
  /* Anfragen */
  'Meine Anfragen':'My requests','Hier sehen Sie, was gerade unterwegs ist.':'Here you can see what is on its way.',
- 'Alle':'All','Aktiv':'Active','Regelmäßig':'Regular','Erledigt':'Done','Aktuell':'Current','Milch, Brot, Käse':'Milk, bread, cheese',
+ 'Abos':'Subscriptions','Aktiv':'Active','Regelmäßig':'Regular','Erledigt':'Done','Aktuell':'Current','Milch, Brot, Käse':'Milk, bread, cheese',
  'Unterwegs':'On the way','Gesucht':'Searching','Bestätigt':'Confirmed','Geliefert':'Delivered',
  'Ankunft ca. 10:05 Uhr':'Arrival approx. 10:05','· in etwa 15 Min.':'· in about 15 min.','Daniel · ~ 500 m entfernt':'Daniel · ~ 500 m away',
  'Helfer kontaktieren':'Contact helper','Details':'Details','Jede Woche · Dienstag':'Every week · Tuesday',
@@ -119,7 +124,7 @@ const DICT = {
  'Nochmal bestellen':'Order again','Neue Anfrage':'New request',
  /* Bestellungen */
  'Bestellungen':'Orders','Bestellungen durchsuchen':'Search orders','Helfer':'Helpers','Anstehend':'Upcoming',
- 'Der Service von Goodwill ist kostenlos – Sie zahlen keine Gebühr.':'Goodwill’s service is free – you pay no fees.',
+ 'Sie zahlen den Einkauf laut Kassenbon, eine Vergütung für den Helfer und 8 % Servicegebühr.':'You pay the shopping as on the receipt, a payment for the helper and an 8 % service fee.',
  'Schnell bestellen':'Quick order','Lebensmittel':'Groceries','Medikamente':'Medicine','Haushalt':'Household','Sonstiges':'Other',
  'Milch':'Milk','Brot':'Bread','Äpfel':'Apples','Kaffee':'Coffee','1 Liter':'1 litre','1 Stück':'1 piece','Nochmal':'Again','Merken':'Save',
  'Milch nochmal bestellen':'Order milk again','Brot nochmal bestellen':'Order bread again','Äpfel nochmal bestellen':'Order apples again','Kaffee nochmal bestellen':'Order coffee again',
@@ -138,11 +143,11 @@ const DICT = {
  'Suchen Sie nach Artikeln, wählen Sie eine Kategorie – oder sagen Sie es einfach.':'Search for items, pick a category – or simply say it.',
  'Eigenen Artikel hinzufügen':'Add your own item','Hinzufügen':'Add','Hinweis für den Helfer':'Note for the helper',
  'Ersatz erlaubt, wenn ein Artikel nicht verfügbar ist':'Substitutes allowed if an item is unavailable','Weiter':'Next',
- 'Artikel suchen …':'Search items …','Artikel suchen':'Search items','Bestellung sprechen':'Speak your order','Name des Artikels':'Item name',
+ 'Artikel suchen …':'Search items …','Artikel suchen':'Search items','Bestellung sprechen':'Speak your order','Bestellung planen':'Schedule an order','Anrufen':'Call','Name des Artikels':'Item name',
  'z. B. Bitte an der Tür klingeln.':'e.g. Please ring the doorbell.','Zurück':'Back','Antwort sprechen':'Speak your answer','Hauptmenü':'Main menu',
  /* Gesendet / Helfer */
  'Anfrage gesendet!':'Request sent!','Wir haben Helfer in Ihrer Nähe informiert. Sie erhalten bald eine Nachricht.':'We have informed helpers near you. You will get a message soon.',
- 'Kostenlos – Sie müssen nichts bezahlen.':'Free – you don’t have to pay anything.','Anfrage gesendet':'Request sent','Helfer ist unterwegs':'Helper is on the way',
+ 'Bezahlt wird erst, wenn Sie die Lieferung bestätigen.':'You only pay once you confirm the delivery.','Anfrage gesendet':'Request sent','Helfer ist unterwegs':'Helper is on the way',
  'Artikel werden gekauft':'Items are being bought','Bei Ihnen angekommen':'Arrived at your door','Weiter zur Umfrage':'Continue to the survey','Zur Startseite':'Back to home',
  'Helfer in der Nähe':'Helpers nearby','4 Helfer in der Nähe':'4 helpers nearby','Ihr Stamm-Helfer':'Your regular helper','Verfügbare Helfer':'Available helpers','Menschen aus Ihrer Nachbarschaft':'People from your neighbourhood',
  '✓ Geprüft':'✓ Verified','4,9 (28)':'4.9 (28)','4,8 (21)':'4.8 (21)','4,9 (35)':'4.9 (35)','~ 1,1 km':'~ 1.1 km',

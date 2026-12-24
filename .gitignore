@@ -1,2 +1,6 @@
 # live-view log, rewritten on every run
 dev/events.jsonl
+# backend secrets and local Python files
+backend/.env
+backend/.venv/
+__pycache__/

@@ -78,6 +78,11 @@ html,body{background:var(--matte-bg) !important;}
 .hvoice{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--wz-lime);}
 .hvoice svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;}
 .hvoice:active{transform:scale(.95);}
+.hplan{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;width:100%;min-height:48px;margin-top:10px;border-radius:999px;border:1.5px solid var(--wz-lime);background:#fff;color:#163300;font-size:1rem;font-weight:600;}
+.hplan svg{width:22px;height:22px;stroke:#163300;fill:none;stroke-width:1.8;stroke-linecap:round;}
+.hcall{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:var(--wz-lime);color:#163300;font-size:.8rem;font-weight:600;}
+.hcall svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+.hcall:active{transform:scale(.95);}
 .hcats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;flex:none;}
 .hcats button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.76rem;font-weight:600;line-height:1.15;text-align:center;}
 .hcats .hc-i{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:20px;background:var(--matte-mint);}
@@ -102,10 +107,18 @@ body.role-helper #s-home .rcv,body.role-guardian #s-home .rcv{display:none !impo
 body:not(.role-helper):not(.role-guardian) #s-home .herophoto{flex:1 1 0 !important;height:auto !important;min-height:96px !important;max-height:220px;margin-top:12px !important;}
 #s-home .rcv .gl2{display:none;}
 #s-home .rcv .rq{margin:10px 0 0;}
-#s-home .tiles{margin-top:10px !important;gap:10px;}
+#s-home .tiles{margin-top:10px !important;gap:8px;}
 #s-home .tiles .tile{display:grid !important;grid-template-columns:auto 1fr auto;align-items:center;column-gap:10px;min-height:64px !important;height:auto !important;aspect-ratio:auto !important;padding:10px 12px !important;border-radius:20px !important;text-align:left;}
 #s-home .tiles .tile>span{display:none !important;}
-#s-home .tiles .tile b{font-size:.9rem !important;line-height:1.15 !important;margin:0 !important;overflow-wrap:anywhere;}
+#s-home .tiles .tile b{font-size:.9rem !important;line-height:1.15 !important;margin:0 !important;}
+/* Lange deutsche Wörter (Unterstützung) nie trennen: ist die Karte zu schmal, fallen erst Symbol und Pfeil weg, erst danach wird die Schrift kleiner */
+#s-home .tiles .tile{container-type:inline-size;}
+#s-home .tiles .tile b{hyphens:manual !important;overflow-wrap:normal !important;}
+@media (max-height:819px){@container (max-width:181px){
+  #s-home .tiles .tile .ic{display:none !important;}
+  #s-home .tiles .tile b{grid-column:1/-1;font-size:min(.9rem,calc(100cqi / 7.2)) !important;}
+  #s-home .tiles .tile .go{display:none !important;}
+}}
 #s-home .tiles .tile .ic{position:static !important;margin:0 !important;width:28px !important;height:28px !important;background:none !important;box-shadow:none !important;}
 #s-home .tiles .tile .ic svg{width:26px !important;height:26px !important;}
 #s-home .tiles .tile .go{position:static !important;width:30px !important;height:30px !important;margin:0 !important;}
@@ -119,13 +132,18 @@ body:not(.role-helper):not(.role-guardian) #s-home .herophoto{flex:1 1 0 !import
 body:not(.role-helper):not(.role-guardian) #s-home .herophoto{margin-top:calc(12px + var(--e)*.03) !important;max-height:none;} /* ohne Obergrenze: Banner füllt jede Resthöhe, keine Lücke unten */
 #s-home .rcv .rq{margin-top:calc(10px + var(--e)*.03);}
 #s-home .tiles{margin-top:calc(10px + var(--e)*.03) !important;}
-#s-home .tiles .tile{min-height:min(116px,calc(64px + var(--e)*.4)) !important;}
+#s-home .tiles .tile{min-height:min(116px,calc(92px + var(--e)*.4)) !important;}
 @media (min-height:820px){ /* genug Höhe: Symbol und Pfeil oben, Titel darunter */
   #s-home .tiles .tile{grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:start;row-gap:6px;padding:12px 14px !important;}
   #s-home .tiles .tile .ic{grid-area:1/1;}
   #s-home .tiles .tile .go{grid-area:1/2;}
-  #s-home .tiles .tile b{grid-area:2/1/3/-1;align-self:end;font-size:1rem !important;}
+  #s-home .tiles .tile b{grid-area:2/1/3/-1;align-self:end;font-size:min(1rem,calc(100cqi / 7.2)) !important;}
 }
+/* Beide Karten umschließen den runden Anrufen-Knopf (76px): Aussparung mit 6px Luft, Mittelpunkt in der 8px-Lücke; Innenabstand hält Text und Symbole frei */
+#s-home .tiles .tile{--cut:calc(100% + 4px);-webkit-mask:radial-gradient(circle at var(--cut) 50%,transparent 43.5px,#000 44px);mask:radial-gradient(circle at var(--cut) 50%,transparent 43.5px,#000 44px);}
+#s-home .tiles .tile.mint{padding-right:46px !important;border-radius:20px 12px 12px 20px !important;}
+#s-home .tiles .tile.peach{--cut:-4px;padding-left:46px !important;border-radius:12px 20px 20px 12px !important;}
+#s-home .tiles .tile:focus-visible{outline-offset:-5px;}
 /* Farbpaar der Aktionskarten: bisheriges Kartenweiß + Wise-Hellgrün, dunkelgrüner Pfeilknopf auf beiden */
 #s-home .tiles .tile.mint{background:var(--wz-card) !important;}
 #s-home .tiles .tile.peach{background:var(--wz-lime) !important;}
@@ -211,5 +229,7 @@ body:not(.role-helper):not(.role-guardian) #s-home .herophoto{margin-top:calc(12
 /* v14 – Logo oben links auf der Startseite: zwei weiße Blätter (wie im Goodwill-Logo) auf hellgrünem Kreis */
 .hlogo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--wz-lime);}
 .hlogo svg{width:40px;height:40px;fill:#fff;}
+.topbar .hlogo{justify-self:end;} /* gleiches Logo wie auf der Startseite, rechts in der Kopfzeile */
 #s-home .haddr>svg:first-child{display:none;} /* Pin weicht dem Logo, sonst wird die Adresse auf schmalen Handys abgeschnitten */
 .hlogo svg .v{fill:var(--wz-lime);} /* Blattadern: laufen wie im Original-Logo unten in einem Punkt zusammen */
+#sOpts .opt[data-v="ok"]{grid-column:1/-1;background:var(--wz-lime) !important;}

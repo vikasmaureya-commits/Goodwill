@@ -2,7 +2,7 @@
 <html lang="de" class="lock">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' http://localhost:8000 https://*.supabase.co https://api.stripe.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#EDF3EF">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,12 +32,13 @@
     <button class="hsearch" type="button" id="homeSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Was brauchen Sie heute?</button>
     <button class="hvoice" type="button" id="homeVoice" aria-label="Bestellung sprechen"><svg viewBox="0 0 24 24"><path d="M5 9.5v5M8.5 6v12M12 5v14M15.5 6v12M19 8v8"/></svg></button>
   </div>
+  <button class="hplan rcv" type="button" id="homePlan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>Bestellung planen</button>
   <div class="hcats rcv" id="homeCats" data-dyn></div>
   <div class="herophoto" id="hero" role="img" aria-label="Menschen jeden Alters helfen sich in der Nachbarschaft">
     <div class="slide on" data-k="HERO4"></div><div class="slide" data-k="HERO1"></div><div class="slide" data-k="HERO5"></div><div class="slide" data-k="HERO2"></div><div class="slide" data-k="HERO6"></div><div class="slide" data-k="HERO3"></div>
     <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="hcap"><h1 class="display">Gemeinsam für ein besseres Morgen.</h1>
-    <p class="lead">Alltagshilfe von Menschen aus Ihrer Nachbarschaft – kostenlos.</p></div>
+    <p class="lead">Alltagshilfe von Menschen aus Ihrer Nachbarschaft.</p></div>
   </div>
   <button class="hpromo rcv" type="button" id="homePromo">
     <svg class="hp-art" viewBox="0 0 112 48" aria-hidden="true">
@@ -80,6 +81,7 @@
       <b>Einmalige Hilfe</b><span>Schnelle Anfrage für das, was Sie brauchen</span>
       <div class="go"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
     </button>
+    <button class="hcall" type="button" id="homeCall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>Anrufen</button>
     <button class="tile peach" id="tileRegular" type="button">
       <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 1.5"/></svg></div>
       <b>Regelmäßige Unterstützung</b><span>Wiederkehrende Hilfe einrichten</span>
@@ -92,7 +94,7 @@
 <!-- Anfragen -->
 <section id="s-req" class="screen hidden">
   <div class="ohead"><button class="obtn" type="button" data-tabgo="home" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Meine Anfragen</h2><span></span></div>
-  <div class="seg2" id="reqSeg"><button type="button" class="on" data-f="all">Alle</button><button type="button" data-f="active">Aktiv</button><button type="button" data-f="regular">Regelmäßig</button><button type="button" data-f="done">Erledigt</button></div>
+  <div class="seg2" id="reqSeg"><button type="button" class="on" data-f="active">Aktiv</button><button type="button" data-f="regular">Abos</button><button type="button" data-f="done">Erledigt</button></div>
   <div data-grp="active"><h3 class="gl2">Aktuell</h3>
     <div id="flowReq" data-dyn></div>
     <div id="honReq" data-dyn></div>
@@ -104,10 +106,11 @@
       <span class="rq-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="now"></i><i></i></span>
     </button>
   </div>
-  <div data-grp="regular"><h3 class="gl2">Regelmäßig</h3>
+  <div data-grp="regular" class="hidden"><h3 class="gl2">Regelmäßig</h3>
+    <div id="reqReg" data-dyn></div>
     <div class="rq"><span class="rq-i alt"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/><path d="M12 8v4l2.5 1.5"/></svg></span><span class="rq-t"><b>Jede Woche · Dienstag</b><small id="recSub" data-dyn></small></span><button class="sw on" id="recPause" data-dyn type="button" role="switch" aria-checked="true"><i></i></button></div>
   </div>
-  <div data-grp="done"><h3 class="gl2">Abgeschlossen</h3>
+  <div data-grp="done" class="hidden"><h3 class="gl2">Abgeschlossen</h3>
     <div class="rq"><span class="rq-i ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="rq-t"><b>Butter, Kaffee</b><small>Von Sophia · Mo., 13. Okt.</small></span><button class="rq-a" type="button" data-reorder="butter,kaffee">Nochmal</button></div>
   </div>
   <button class="btn" type="button" id="newReq" style="margin-top:20px">Neue Anfrage <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -119,12 +122,12 @@
   <label class="psearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="oq" type="text" placeholder="Bestellungen durchsuchen" aria-label="Bestellungen durchsuchen" autocomplete="off"></label>
   <div id="ohist" data-dyn></div>
   <p class="none hidden" id="oNone">Keine Bestellungen gefunden.</p>
-  <p class="costnote">Der Service von Goodwill ist kostenlos – Sie zahlen keine Gebühr.</p>
+  <p class="costnote">Sie zahlen den Einkauf laut Kassenbon, eine Vergütung für den Helfer und 8 % Servicegebühr.</p>
 </section>
 
 <!-- Profil -->
 <section id="s-me" class="screen hidden">
-  <div class="brand-top"><img class="logo-full" alt="Goodwill"><div class="hbtns"><button class="hbtn glass" type="button" data-lang aria-label="Sprache ändern"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg></button><button class="hbtn glass" type="button" data-bell aria-label="Benachrichtigungen"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button></div></div>
+  <div class="brand-top"><span class="hlogo" role="img" aria-label="Goodwill"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6.8 15.3C11.5 14.5 17.5 17.5 19.7 28.6 14 32.5 7.5 29 6.8 15.3z"/><path d="M20.6 28.9C17.5 20 20 11.5 32.4 9.8 34.5 18 29 27 20.6 28.9z"/><path class="v" d="M20.2 29.4Q17.6 21.3 11.3 19.1 16.4 22.4 19 29.4z"/><path class="v" d="M20.2 29.4Q21 20.6 27.9 15.1 22.7 21.4 21.6 29.4z"/></svg></span><div class="hbtns"><button class="hbtn glass" type="button" data-lang aria-label="Sprache ändern"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg></button><button class="hbtn glass" type="button" data-bell aria-label="Benachrichtigungen"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button></div></div>
   <h2 class="pgtitle">Ihr Konto</h2>
   <p class="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.7 3.4-5.6 7-5.6s6.3 1.9 7 5.6"/></svg>Margarete Weber · Magdeburg</p>
   <button class="banner" type="button" id="careBanner">
@@ -171,7 +174,7 @@
   <div class="topbar">
     <button class="back" id="backCreate" type="button" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="title">Anfrage erstellen</div>
-    <img class="logo-leaf" alt="Goodwill">
+    <span class="hlogo" role="img" aria-label="Goodwill"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6.8 15.3C11.5 14.5 17.5 17.5 19.7 28.6 14 32.5 7.5 29 6.8 15.3z"/><path d="M20.6 28.9C17.5 20 20 11.5 32.4 9.8 34.5 18 29 27 20.6 28.9z"/><path class="v" d="M20.2 29.4Q17.6 21.3 11.3 19.1 16.4 22.4 19 29.4z"/><path class="v" d="M20.2 29.4Q21 20.6 27.9 15.1 22.7 21.4 21.6 29.4z"/></svg></span>
   </div>
   <button class="addrline glass" type="button" id="addrLine"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><small>Hilfe kommt zu</small><b data-dyn>Zuhause · Otto-von-Guericke-Straße</b></span><svg class="r" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <div class="req-head">
@@ -206,12 +209,12 @@
   <div class="topbar">
     <button class="back" id="backSent" type="button" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="title"></div>
-    <img class="logo-leaf" alt="Goodwill">
+    <span class="hlogo" role="img" aria-label="Goodwill"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6.8 15.3C11.5 14.5 17.5 17.5 19.7 28.6 14 32.5 7.5 29 6.8 15.3z"/><path d="M20.6 28.9C17.5 20 20 11.5 32.4 9.8 34.5 18 29 27 20.6 28.9z"/><path class="v" d="M20.2 29.4Q17.6 21.3 11.3 19.1 16.4 22.4 19 29.4z"/><path class="v" d="M20.2 29.4Q21 20.6 27.9 15.1 22.7 21.4 21.6 29.4z"/></svg></span>
   </div>
   <div class="orbwrap"><div class="orb"><svg viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></svg></div></div>
   <h1 class="sent-title" data-dyn>Anfrage gesendet!</h1>
   <p class="sent-sub" data-dyn>Wir haben Helfer in Ihrer Nähe informiert. Sie erhalten bald eine Nachricht.</p>
-  <div class="free">Kostenlos – Sie müssen nichts bezahlen.</div>
+  <div class="free">Bezahlt wird erst, wenn Sie die Lieferung bestätigen.</div>
   <p class="mylist" id="myList" data-dyn></p>
   <div class="glass timeline">
     <div class="step done"><div class="dot"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l11-10"/></svg></div><div><b>Anfrage gesendet</b><small id="sentTime" data-dyn>Heute</small></div></div>
@@ -229,7 +232,7 @@
   <div class="topbar">
     <button class="back" id="backHelpers" type="button" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="title">Helfer in der Nähe</div>
-    <img class="logo-leaf" alt="Goodwill">
+    <span class="hlogo" role="img" aria-label="Goodwill"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6.8 15.3C11.5 14.5 17.5 17.5 19.7 28.6 14 32.5 7.5 29 6.8 15.3z"/><path d="M20.6 28.9C17.5 20 20 11.5 32.4 9.8 34.5 18 29 27 20.6 28.9z"/><path class="v" d="M20.2 29.4Q17.6 21.3 11.3 19.1 16.4 22.4 19 29.4z"/><path class="v" d="M20.2 29.4Q21 20.6 27.9 15.1 22.7 21.4 21.6 29.4z"/></svg></span>
   </div>
   <div class="map">
     <svg class="bg" viewBox="0 0 390 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -305,6 +308,8 @@
 
 <!-- ============ LOGIK (ohne DOM) ============ -->
 <script id="logic" src="src/core/catalog.js"></script>
+<script src="src/core/config.js"></script>
+<script src="src/core/api.js"></script>
 
 <!-- ============ OBERFLÄCHE ============ -->
 <script src="src/view/reels.js"></script><!-- vor app.js: dessen erster Sprachlauf übersetzt die Karten mit -->

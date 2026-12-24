@@ -5,7 +5,6 @@
   const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
   /* Bilder einsetzen */
-  document.querySelectorAll('img.logo-full').forEach(i=>i.src=GW.LOGO); document.querySelectorAll('img.logo-leaf').forEach(i=>i.src=GW.LEAF);
   const slides=[...document.querySelectorAll('#hero .slide')], dots=[...document.querySelectorAll('#hero .dots i')]; let cur=0;
   slides.forEach(s=>s.style.backgroundImage=`url(${GW[s.dataset.k]})`);
   const showSlide=n=>{ cur=(n+slides.length)%slides.length; slides.forEach((s,i)=>s.classList.toggle('on',i===cur)); dots.forEach((d,i)=>d.classList.toggle('on',i===cur)); if(window.GWHeroCap) GWHeroCap(); };
@@ -117,7 +116,9 @@
   }
   function renderReqs(){
     const SEND='<svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l11-10"/></svg>';
-    $('reqNew').innerHTML = state.reqs.map(r=>`<div class="rq"><span class="rq-i new">${SEND}</span><span class="rq-t"><b>${esc(r.items.map(x=>iName(x.it)).join(', '))}</b><small>${L('Heute, ','Today, ')+timeStr(r.ts)}</small></span><span class="rq-st sent">${L('Gesendet','Sent')}</span></div>`).join('');
+    const row = r=>`<div class="rq"><span class="rq-i new">${SEND}</span><span class="rq-t"><b>${esc(r.items.map(x=>iName(x.it)).join(', '))}</b><small>${r.freq ? cap(freqLabel(r.freq))+' · ' : ''}${L('Heute, ','Today, ')+timeStr(r.ts)}</small></span><span class="rq-st sent">${L('Gesendet','Sent')}</span></div>`;
+    $('reqNew').innerHTML = state.reqs.filter(r=>!r.freq).map(row).join('');
+    $('reqReg').innerHTML = state.reqs.filter(r=>r.freq).map(row).join('');
   }
   function applyLang(l){
     stopListening(); closeSheet();
@@ -335,8 +336,13 @@
   }
 
   /* ---------- Bestellsatz (Sprache / Text) ---------- */
-  function handleOrderText(text){
+  function handleOrderText(text, server){
     const found = parseOrder(text);
+    if(server){   // AI result first; the built-in parser stays as a second check and adds what the AI missed
+      const ai = server.items.map(x=>({item:getItem(x.id), qty:x.qty})).filter(f=>f.item);
+      found.forEach(p=>{ if(!ai.some(f=>f.item.id===p.item.id)) ai.push(p); });
+      found.splice(0, found.length, ...ai);
+    }
     if(!found.length){
       $('vstatus').textContent=L('Das habe ich leider nicht verstanden. Bitte versuchen Sie es noch einmal oder wählen Sie unten einen Artikel.','Sorry, I didn’t understand that. Please try again or choose an item below.');
       return;
@@ -350,7 +356,8 @@
     resetView(); state.sel=true;
     renderAll(); window.scrollTo({top:0,behavior:'smooth'});
     const names = found.map(f=>iName(f.item)), last = names.length>1 ? names.pop() : null;
-    $('vstatus').textContent = '„'+text+'“ – '+L('notiert: ','noted: ')+(last ? names.join(', ')+L(' und ',' and ')+last : names[0])+'.';
+    $('vstatus').textContent = '„'+text+'“ – '+L('notiert: ','noted: ')+(last ? names.join(', ')+L(' und ',' and ')+last : names[0])+'.'
+      + (server && server.unclear.length ? ' '+L('Nicht sicher verstanden: ','Not sure about: ')+server.unclear.join(', ')+L(' – bitte unten antippen.',' – please tap it below.') : '');
     state.voiceMode=true; state.voiceTotal=state.queue.length;
     if(state.queue.length) setTimeout(askNext, 900); else finishVoice();
   }
@@ -365,15 +372,31 @@
   /* Startseite im Liefer-App-Aufbau: Adresse, Suche, Kategorien */
   $('homeSearch').onclick = ()=>{ startRequest(null); $('q').focus(); };
   $('homeVoice').onclick = ()=>{ startRequest(null); $('micBtn').click(); };
+  $('homePlan').onclick = ()=>{ startRequest(null); GWFlow.plan(); toast(L('Erst Artikel wählen, dann Tag und Uhrzeit','Choose items first, then day and time')); };
+  // shortcut: demo message only, start the real call here once the AI phone agent is ready
+  $('homeCall').onclick = ()=>toast(L('Demo: Der Goodwill-Assistent wird angerufen …','Demo: Calling the Goodwill assistant …'));
   $('homePromo').onclick = ()=>document.querySelector('.tab[data-tab="view"]').click();
   window.renderHomeCats = ()=>{ $('homeCats').innerHTML = [['food',L('Essen & Trinken','Food & drink')],['med',L('Medizin','Health')],['home',L('Haushalt','Home')],['other',L('Weiteres','More')]]
     .map(([c,t])=>`<button type="button" data-hcat="${c}"><span class="hc-i t-${c}">${CATEMO[c]}</span>${t}</button>`).join(''); };
   renderHomeCats();
   $('homeCats').onclick = e=>{ const b=e.target.closest('[data-hcat]'); if(!b) return; startRequest(null); state.cat=b.dataset.hcat; renderAll(); };
   $('tileRegular').onclick = ()=>{
-    openSheet({title:L('Wie oft brauchen Sie Hilfe?','How often do you need help?'), opts:Object.keys(FREQ).map(k=>({value:k,label:cap(freqLabel(k))})),
-      voice:false, actions:[{id:'cancel',label:L('Abbrechen','Cancel')}], onPick:v=>{ closeSheet(); startRequest(v); }});
+    openSheet({title:L('Wie oft brauchen Sie Hilfe?','How often do you need help?'), opts:Object.keys(FREQ).map(k=>({value:k,label:cap(freqLabel(k))})).concat({value:'custom',label:L('Eigener Abstand','Custom')}),
+      voice:false, actions:[{id:'cancel',label:L('Abbrechen','Cancel')}], onPick:v=>{ if(v==='custom') return customFreq(3,'w'); closeSheet(); startRequest(v); }});
   };
+  /* Eigener Abstand: 2–60 Tage oder 2–12 Wochen, der Titel zeigt die aktuelle Wahl */
+  function customFreq(n, unit){
+    n = Math.max(2, Math.min(n, unit==='d' ? 60 : 12));
+    openSheet({title:cap(freqLabel('c'+n+unit)), voice:false,
+      opts:[{value:'-',label:L('− Öfter','− More often')},{value:'+',label:L('+ Seltener','+ Less often')},{value:unit==='d'?'w':'d',label:unit==='d'?L('In Wochen','In weeks'):L('In Tagen','In days')},{value:'ok',label:L('Übernehmen','Use this')}],
+      actions:[{id:'cancel',label:L('Abbrechen','Cancel')}],
+      onPick:v=>{
+        if(v==='ok'){ closeSheet(); return startRequest('c'+n+unit); }
+        if(v==='+' || v==='-') customFreq(n+(v==='+'?1:-1), unit);
+        else customFreq(v==='d' ? n*7 : Math.round(n/7), v);
+        const b=$('sOpts').querySelector(`[data-v="${v}"]`); if(b) b.focus();   // Knöpfe wurden neu gezeichnet
+      }});
+  }
   $('fontBtn').onclick=()=>openSheet({title:L('Schriftgröße wählen','Choose text size'),opts:FONTS.map((f,i)=>({value:i,label:f[LANG==='en'?1:0]})),voice:false,actions:[{id:'cancel',label:L('Schließen','Close')}],
     onPick:v=>{ state.fontIdx=+v; document.documentElement.style.fontSize=FONTS[state.fontIdx][2]+'px'; $('fontLbl').textContent=FONTS[state.fontIdx][LANG==='en'?1:0]; closeSheet(); }});
   const openLang = ()=>openSheet({title:L('Sprache wählen','Choose language'),opts:[{value:'de',label:'Deutsch'},{value:'en',label:'English'}],voice:false,actions:[{id:'cancel',label:L('Schließen','Close')}],
@@ -389,7 +412,7 @@
   document.querySelectorAll('img.oa').forEach(i=>i.src=GW[i.dataset.av]);
   document.querySelectorAll('#reqSeg button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#reqSeg button').forEach(x=>x.classList.toggle('on',x===b));
-    document.querySelectorAll('#s-req [data-grp]').forEach(g=>g.classList.toggle('hidden', b.dataset.f!=='all' && g.dataset.grp!==b.dataset.f));
+    document.querySelectorAll('#s-req [data-grp]').forEach(g=>g.classList.toggle('hidden', g.dataset.grp!==b.dataset.f));
   });
   $('recPause').onclick=()=>{ state.recPaused=!state.recPaused; renderRec(); toast(state.recPaused?L('Regelmäßige Hilfe pausiert','Regular help paused'):L('Regelmäßige Hilfe fortgesetzt','Regular help resumed')); };
   function reorder(list){
@@ -451,7 +474,35 @@
     renderAll();
   };
 
+  /* With the backend: record until the second tap (never stops on a pause – older speakers get cut off by
+     silence timers), then the server transcribes with Voxtral and maps the words to catalogue items. */
+  let mr = null;
+  function recordVoice(){
+    if(mr){ mr.stop(); return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+      const chunks = [];
+      mr = new MediaRecorder(stream);
+      mr.ondataavailable = e=>chunks.push(e.data);
+      mr.onstop = async ()=>{
+        stream.getTracks().forEach(t=>t.stop()); mr = null; setMicUI(false);
+        $('vstatus').textContent = L('Einen Moment bitte …','One moment please …');
+        const fd = new FormData();
+        fd.append('audio', new Blob(chunks, {type: chunks[0] ? chunks[0].type : 'audio/webm'}), 'order.webm');
+        try{
+          const r = await GWApi.call('/voice/parse', fd);
+          if(!r.transcript){ $('vstatus').textContent = noSpeechMsg(); return; }
+          handleOrderText(r.transcript, r);
+        }catch(e){
+          $('vstatus').textContent = L('Die Spracherkennung ist gerade nicht erreichbar. Bitte noch einmal versuchen oder die Artikel unten antippen.','Voice recognition is not available right now. Please try again or tap the items below.');
+        }
+      };
+      mr.start(); setMicUI(true);
+      $('vstatus').textContent = L('Ich höre zu – sagen Sie in Ruhe, was Sie brauchen. Wenn Sie fertig sind, tippen Sie noch einmal auf das Mikrofon.','I’m listening – take your time. When you’re done, tap the microphone again.');
+    }).catch(()=>{ $('vstatus').textContent = noSpeechMsg('not-allowed'); });
+  }
+
   $('micBtn').onclick = ()=>{
+    if(window.GWApi && GWApi.on && GWApi.loggedIn() && window.MediaRecorder) return recordVoice();
     if(!SR){
       $('vstatus').textContent=L('Spracheingabe funktioniert in diesem Browser leider nicht (am besten Chrome oder Safari). Bitte suchen Sie die Artikel oder tippen Sie sie ein.','Voice input doesn’t work in this browser (Chrome or Safari work best). Please search for the items or type them in.');
       $('q').focus(); return;
@@ -494,7 +545,7 @@
       if(state.reqs[0]) state.reqs[0].items = state.sent.items;
     } else {
       state.sent = Object.assign({items, freq:state.freq, note:$('note').value.trim(), subst:$('subst').checked, ts}, x||{});
-      state.reqs.unshift({items, ts});
+      state.reqs.unshift({items, ts, freq:state.freq, slot:x && x.slot});
     }
     renderSent(); renderReqs();
     show('sent');

@@ -39,6 +39,15 @@
     const out = [];
     const F = window.GWFlow && GWFlow.info ? GWFlow.info() : null;
 
+    const trip = window.GWRole && GWRole.role() === 'recv' && GWRole.trip();
+    if(trip){
+      const shop = L(...trip.shop);
+      out.push({id:'trip-'+trip.ts, icon:'bell',
+        title:L('Akash kauft gerade ein: ','Akash is shopping now: ') + shop,
+        text:L('Brauchen Sie etwas? Akash bringt es Ihnen mit.','Do you need anything? Akash can bring it to you.'),
+        when:ago(trip.ts), cta:L('Mitbestellen','Add my order'),
+        go:() => { A.state.nav = ['home']; A.startRequest(null); }});
+    }
     if(F && F.chat && F.chat.length){
       const last = F.chat[F.chat.length-1];
       out.push({id:'chat-'+F.chat.length, icon:'chat', urgent:F.chatUnread,

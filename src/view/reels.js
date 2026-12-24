@@ -1,18 +1,22 @@
 /* Ansicht: Vollbild-Videos zum Durchwischen (wie Reels).
-   Clips von mixkit.co (Mixkit Free License), lokal in assets/videos – so bleibt die CSP bei 'self'.
+   Clips von mixkit.co (Mixkit License) und pixabay.com (327376, Pixabay Content License), lokal in assets/videos – so bleibt die CSP bei 'self'.
+   Die Clips sind stumm; mit Ton an läuft darunter "Dreaming Big" von Ahjay Stelino (Mixkit, assets/audio).
    Texte stehen auf Deutsch im DOM; Englisch kommt über DICT in i18n.js (translateDOM). */
 (function(){
   const $ = id => document.getElementById(id);
   const VIDEOS = [
-    {id:'33694', who:'Hilfe im Alltag', text:'Ein Stück Weg gemeinsam – Hilfe, die ankommt.'},
-    {id:'33012', who:'Tierschutz', text:'Dieser Hund braucht ein Zuhause. Tierheime in Ihrer Nähe helfen.'},
-    {id:'33076', who:'Umwelt', text:'Freiwillige räumen das Flussufer auf – jede Hand zählt.'},
-    {id:'33658', who:'Ehrenamt', text:'Ein Brot, ein Lächeln – so einfach kann Helfen sein.'},
-    {id:'6226',  who:'Hilfe gesucht', text:'Manchmal fällt es schwer, um Hilfe zu bitten. Schauen Sie hin.'},
-    {id:'49157', who:'Rettung', text:'Einsatzkräfte helfen, wenn jede Minute zählt.'},
-    {id:'47446', who:'Tierschutz', text:'Im Tierheim warten viele Tiere auf einen Menschen wie Sie.'},
-    {id:'21908', who:'Umwelt', text:'Ein sauberer Strand beginnt mit einem einzigen Müllsack.'}
+    {id:'33019',  who:'Ehrenamt', text:'Eine warme Mahlzeit, geteilt mit Menschen in Not.'},
+    {id:'327376', who:'Hilfe im Alltag', text:'Zeit schenken – ein Besuch bei älteren Nachbarn macht den Tag hell.'},
+    {id:'46003',  who:'Gemeinschaft', text:'Gemeinsam geschafft – Ehrenamt verbindet.'},
+    {id:'45532',  who:'Umwelt', text:'Junge Freiwillige räumen die Natur auf – jede Hand zählt.'},
+    {id:'35959',  who:'Gemeinschaft', text:'Ein Team, ein Ziel: Helfen in Ihrer Nachbarschaft.'},
+    {id:'33621',  who:'Umwelt', text:'Flaschen sammeln, richtig trennen – kleine Schritte, große Wirkung.'},
+    {id:'34718',  who:'Umwelt', text:'Ein Nachmittag draußen – und die Natur ist wieder sauber.'},
+    {id:'33081',  who:'Ehrenamt', text:'Mitmachen statt zuschauen – beim nächsten Aufräumtag sind Sie dabei.'}
   ];
+  const music = new Audio('assets/audio/dreaming-big.mp3'); music.loop = true; music.volume = .5;
+  // Musik nur, wenn Ton an ist und gerade ein Clip läuft (verlässt man die Ansicht, pausiert der Clip und damit die Musik)
+  const tune = () => !muted && [...feed.querySelectorAll('video.mx')].some(v => !v.paused) ? music.play().catch(()=>{}) : music.pause();
   const ACTS =
     '<button type="button" data-a="like" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg><span>Gefällt mir</span></button>' +
     '<button type="button" data-a="share"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l11-10"/></svg><span>Teilen</span></button>' +
@@ -38,7 +42,9 @@
     const el = document.createElement('article');
     el.className = 'reel'; el.dataset.id = v.id; el.dataset.who = v.who;
     el.innerHTML = '<video playsinline loop muted preload="none"></video><div class="rl-cap"><b></b><p></p></div><div class="rl-acts">'+ACTS+'</div>';
-    el.querySelector('video').src = v.src || 'assets/videos/'+v.id+'.mp4';
+    const vid = el.querySelector('video');
+    vid.src = v.src || 'assets/videos/'+v.id+'.mp4';
+    if(!v.src){ vid.className = 'mx'; vid.onplay = vid.onpause = tune; } // eigene Videos haben eigenen Ton, darunter keine Musik
     el.querySelector('b').textContent = v.who; el.querySelector('p').textContent = v.text;
     io.observe(el);
     return el;
@@ -63,6 +69,7 @@
   sound.onclick = () => {
     muted = !muted; sound.classList.toggle('on', !muted); sound.setAttribute('aria-pressed', String(!muted));
     feed.querySelectorAll('video').forEach(v => v.muted = muted);
+    tune();
   };
 
   $('reelPost').onclick = () => $('reelFile').click();
