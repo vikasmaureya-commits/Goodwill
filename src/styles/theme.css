@@ -78,7 +78,7 @@ html,body{background:var(--matte-bg) !important;}
 .hvoice{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--wz-lime);}
 .hvoice svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;}
 .hvoice:active{transform:scale(.95);}
-.hplan{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;width:100%;min-height:48px;margin-top:10px;border-radius:999px;border:1.5px solid var(--wz-lime);background:#fff;color:#163300;font-size:1rem;font-weight:600;}
+.hplan{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;width:100%;min-height:54px;margin-top:10px;border-radius:999px;border:1.5px solid var(--wz-lime);background:#fff;color:#163300;font-size:1rem;font-weight:600;}
 .hplan svg{width:22px;height:22px;stroke:#163300;fill:none;stroke-width:1.8;stroke-linecap:round;}
 .hcall{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:var(--wz-lime);color:#163300;font-size:.8rem;font-weight:600;}
 .hcall svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}

@@ -372,7 +372,7 @@
   /* Startseite im Liefer-App-Aufbau: Adresse, Suche, Kategorien */
   $('homeSearch').onclick = ()=>{ startRequest(null); $('q').focus(); };
   $('homeVoice').onclick = ()=>{ startRequest(null); $('micBtn').click(); };
-  $('homePlan').onclick = ()=>{ startRequest(null); GWFlow.plan(); toast(L('Erst Artikel wählen, dann Tag und Uhrzeit','Choose items first, then day and time')); };
+  $('planReq').onclick = ()=>{ startRequest(null); GWFlow.plan(); toast(L('Erst Artikel wählen, dann Tag und Uhrzeit','Choose items first, then day and time')); };
   // shortcut: demo message only, start the real call here once the AI phone agent is ready
   $('homeCall').onclick = ()=>toast(L('Demo: Der Goodwill-Assistent wird angerufen …','Demo: Calling the Goodwill assistant …'));
   $('homePromo').onclick = ()=>document.querySelector('.tab[data-tab="view"]').click();
