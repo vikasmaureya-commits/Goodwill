@@ -373,8 +373,29 @@
   $('homeSearch').onclick = ()=>{ startRequest(null); $('q').focus(); };
   $('homeVoice').onclick = ()=>{ startRequest(null); $('micBtn').click(); };
   $('planReq').onclick = ()=>{ startRequest(null); GWFlow.plan(); toast(L('Erst Artikel wählen, dann Tag und Uhrzeit','Choose items first, then day and time')); };
-  // shortcut: demo message only, start the real call here once the AI phone agent is ready
-  $('homeCall').onclick = ()=>toast(L('Demo: Der Goodwill-Assistent wird angerufen …','Demo: Calling the Goodwill assistant …'));
+  /* Anruf beim Helfer. <dialog> bringt Fokusfalle und Escape mit */
+  // shortcut: simulated call to a fixed helper, nobody is really called; connect a phone provider before real use
+  const callDlg = $('call'); let callTimer;
+  $('homeCall').onclick = ()=>{
+    const tgl = (label,path)=>`<button class="cl-b" type="button" aria-pressed="false"><span><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg></span>${label}</button>`;
+    callDlg.innerHTML = `<p class="cl-demo">${L('Demo – es wird niemand angerufen','Demo – nobody is really called')}</p>
+      <div class="cl-av"><span>${$('homeCall').innerHTML}</span></div>
+      <h2 id="callName">Daniel</h2><p class="cl-sub">${L('Ihr Helfer · ✓ Geprüft','Your helper · ✓ Verified')}</p>
+      <p class="cl-st" role="status">${L('Ruft an …','Calling …')}</p><p class="cl-time" role="timer"></p>
+      <div class="cl-acts">${tgl(L('Stumm','Mute'),'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/>')}
+        <button class="cl-b end" type="button"><span>${$('homeCall').innerHTML}</span>${L('Auflegen','Hang up')}</button>
+        ${tgl(L('Lautsprecher','Speaker'),'<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>')}</div>`;
+    callDlg.classList.add('ringing'); callDlg.showModal();
+    clearTimeout(callTimer);
+    callTimer = setTimeout(()=>{   // nach 3 s "nimmt Daniel ab"
+      const start = Date.now(), tick = ()=>{ const s=Math.floor((Date.now()-start)/1000); callDlg.querySelector('.cl-time').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
+      callDlg.classList.remove('ringing'); callDlg.querySelector('.cl-st').textContent = L('Verbunden','Connected');
+      tick(); callTimer = setInterval(tick,1000);
+    },3000);
+  };
+  callDlg.onclick = e=>{ const b=e.target.closest('.cl-b'); if(!b) return;
+    if(b.classList.contains('end')) callDlg.close(); else b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); };
+  callDlg.onclose = ()=>{ clearTimeout(callTimer); toast(L('Anruf beendet','Call ended')); };
   $('homePromo').onclick = ()=>document.querySelector('.tab[data-tab="view"]').click();
   const HCAT = {   // Linien-Symbole der Startseite, .f = hellgrün gefüllt
     food:'<path class="f" d="M12 7.5c-2-1.3-6.5-1-6.5 4.5 0 4.5 2.7 8.5 4.7 8.5.8 0 1.1-.4 1.8-.4s1 .4 1.8.4c2 0 4.7-4 4.7-8.5 0-5.5-4.5-5.8-6.5-4.5z"/><path d="M12 7.5c0-1.5.4-2.6 1.3-3.5"/><path class="f" d="M13.3 5c.4-1.8 1.9-2.5 3.7-2.3-.2 1.9-1.7 2.8-3.7 2.3z"/>',
