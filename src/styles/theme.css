@@ -83,6 +83,9 @@ html,body{background:var(--matte-bg) !important;}
 /* Anrufen sitzt für Senioren in der Mitte der Tableiste (Bestellungen: Profil); Helfer und Betreuer behalten dort den Tab Bestellungen */
 .tabs .hcall{display:grid;place-items:center;place-self:center;width:54px;height:54px;margin:-6px 0;border-radius:50%;background:var(--wz-lime);box-shadow:0 0 0 5px #fff;}
 body.role-helper .hcall,body.role-guardian .hcall,body:not(.role-helper):not(.role-guardian) .tab[data-tab="orders"]{display:none;}
+/* kleine Wölbung der Leiste über dem Anrufen-Knopf; deckt darunter die Rahmenlinie der Leiste ab */
+.tabs::before{content:"";position:absolute;left:50%;top:-6px;width:84px;height:7px;transform:translateX(-50%);pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 7'%3E%3Cpath d='M0 7V5.5C18 5.5 24 .5 42 .5S66 5.5 84 5.5V7z' fill='%23fff'/%3E%3Cpath d='M0 5.5C18 5.5 24 .5 42 .5S66 5.5 84 5.5' fill='none' stroke='%230E0F0C' stroke-opacity='.1'/%3E%3C/svg%3E");}
+body.role-helper .tabs::before,body.role-guardian .tabs::before{display:none;}
 .hcall svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
 .hcall:active{transform:scale(.95);}
 .hcats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;flex:none;}
