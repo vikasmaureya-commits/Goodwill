@@ -376,8 +376,13 @@
   // shortcut: demo message only, start the real call here once the AI phone agent is ready
   $('homeCall').onclick = ()=>toast(L('Demo: Der Goodwill-Assistent wird angerufen …','Demo: Calling the Goodwill assistant …'));
   $('homePromo').onclick = ()=>document.querySelector('.tab[data-tab="view"]').click();
+  const HCAT = {   // Linien-Symbole der Startseite, .f = hellgrün gefüllt
+    food:'<path class="f" d="M12 7.5c-2-1.3-6.5-1-6.5 4.5 0 4.5 2.7 8.5 4.7 8.5.8 0 1.1-.4 1.8-.4s1 .4 1.8.4c2 0 4.7-4 4.7-8.5 0-5.5-4.5-5.8-6.5-4.5z"/><path d="M12 7.5c0-1.5.4-2.6 1.3-3.5"/><path class="f" d="M13.3 5c.4-1.8 1.9-2.5 3.7-2.3-.2 1.9-1.7 2.8-3.7 2.3z"/>',
+    med:'<g transform="rotate(-38 12 12)"><rect class="f" x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></g>',
+    home:'<rect class="f" x="3" y="11" width="18" height="9" rx="4"/><circle class="f" cx="17.5" cy="6" r="2.2"/><circle cx="13" cy="4.5" r="1"/>',
+    other:'<rect class="f" x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M6 9h6M6 12.5h12M6 16h12"/><rect x="15" y="7.5" width="3.5" height="3"/>'};
   window.renderHomeCats = ()=>{ $('homeCats').innerHTML = [['food',L('Essen & Trinken','Food & drink')],['med',L('Medizin','Health')],['home',L('Haushalt','Home')],['other',L('Weiteres','More')]]
-    .map(([c,t])=>`<button type="button" data-hcat="${c}"><span class="hc-i t-${c}">${CATEMO[c]}</span>${t}</button>`).join(''); };
+    .map(([c,t])=>`<button type="button" data-hcat="${c}"><span class="hc-i t-${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${HCAT[c]}</svg></span>${t}</button>`).join(''); };
   renderHomeCats();
   $('homeCats').onclick = e=>{ const b=e.target.closest('[data-hcat]'); if(!b) return; startRequest(null); state.cat=b.dataset.hcat; renderAll(); };
   $('tileRegular').onclick = ()=>{

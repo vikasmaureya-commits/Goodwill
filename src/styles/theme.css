@@ -80,14 +80,16 @@ html,body{background:var(--matte-bg) !important;}
 .hvoice:active{transform:scale(.95);}
 .hplan{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;width:100%;min-height:54px;margin-top:10px;border-radius:999px;border:1.5px solid var(--wz-lime);background:#fff;color:#163300;font-size:1rem;font-weight:600;}
 .hplan svg{width:22px;height:22px;stroke:#163300;fill:none;stroke-width:1.8;stroke-linecap:round;}
-.hcall{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:var(--wz-lime);color:#163300;font-size:.8rem;font-weight:600;}
+/* Anrufen sitzt für Senioren in der Mitte der Tableiste (Bestellungen: Profil); Helfer und Betreuer behalten dort den Tab Bestellungen */
+.tabs .hcall{display:grid;place-items:center;place-self:center;width:54px;height:54px;margin:-6px 0;border-radius:50%;background:var(--wz-lime);box-shadow:0 0 0 5px #fff;}
+body.role-helper .hcall,body.role-guardian .hcall,body:not(.role-helper):not(.role-guardian) .tab[data-tab="orders"]{display:none;}
 .hcall svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
 .hcall:active{transform:scale(.95);}
 .hcats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;flex:none;}
 .hcats button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.76rem;font-weight:600;line-height:1.15;text-align:center;}
 .hcats .hc-i{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:20px;background:var(--matte-mint);}
 .hcats .hc-i.t-med{background:#F1F4E4;} .hcats .hc-i.t-home{background:#E3F0EE;} .hcats .hc-i.t-other{background:var(--wz-card);}
-.hcats .hc-i svg{width:56%;height:56%;}
+.hcats .hc-i svg{fill:none;stroke:#2F6B55;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;} .hcats .hc-i .f{fill:#A9DC8F;}
 .hcats button:active .hc-i{transform:scale(.95);}
 #s-home .herophoto{flex:none !important;height:170px !important;min-height:0 !important;margin:16px 0 0 !important;border-radius:24px;-webkit-mask-image:none !important;mask-image:none !important;}
 #s-home .herophoto .dots{top:14px;right:14px;}
@@ -133,11 +135,6 @@ body:not(.role-helper):not(.role-guardian) #s-home .herophoto{margin-top:calc(12
 #s-home .tiles .tile .ic{grid-area:1/1;}
 #s-home .tiles .tile .go{grid-area:1/2;}
 #s-home .tiles .tile b{grid-area:2/1/3/-1;align-self:end;font-size:min(1rem,calc(100cqi / 7.2)) !important;}
-/* Beide Karten umschließen den runden Anrufen-Knopf (76px): Aussparung mit 6px Luft, Mittelpunkt in der 8px-Lücke; Innenabstand hält Text und Symbole frei */
-#s-home .tiles .tile{--cut:calc(100% + 4px);-webkit-mask:radial-gradient(circle at var(--cut) 50%,transparent 43.5px,#000 44px);mask:radial-gradient(circle at var(--cut) 50%,transparent 43.5px,#000 44px);}
-#s-home .tiles .tile.mint{padding-right:46px !important;border-radius:20px 12px 12px 20px !important;}
-#s-home .tiles .tile.peach{--cut:-4px;padding-left:46px !important;border-radius:12px 20px 20px 12px !important;}
-#s-home .tiles .tile:focus-visible{outline-offset:-5px;}
 /* Farbpaar der Aktionskarten: bisheriges Kartenweiß + Wise-Hellgrün, dunkelgrüner Pfeilknopf auf beiden */
 #s-home .tiles .tile.mint{background:var(--wz-card) !important;}
 #s-home .tiles .tile.peach{background:var(--wz-lime) !important;}
