@@ -73,13 +73,16 @@ body.role-helper #s-home .herophoto, body.role-guardian #s-home .herophoto{flex:
 .rh-chips button.on{background:#163300;border-color:#163300;color:#fff;}
 .rh-status{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:#163300;}
 .rh-status i{width:8px;height:8px;border-radius:50%;background:#2EB872;}
-/* Helfer-Startseite: vor allem Weiß (Fläche, Karten), dann Wise-Grün (Credits-Karte, Knöpfe, Rahmen), dann Dunkelgrün (Text, Akzente) */
-body.role-helper #s-home{--wz-card:#fff;--mute:#2F4A1C;}
-body.role-helper #s-home .rh-card,body.role-helper #s-home .rh-stat{border:1.5px solid var(--wz-lime);}
-body.role-helper #s-home .rh-items,body.role-helper #s-home .rh-row .amt{color:#163300;}
-body.role-helper #s-home .rh-prog,body.role-helper #s-home .rh-ok,body.role-helper #s-home .rh-tag{background:var(--matte-mint);color:#163300;}
-body.role-helper #s-home .rh-tag.green,body.role-helper #s-home .rh-tag.warm{background:var(--wz-lime);}
-body.role-helper #s-home .cr{background:var(--wz-lime) !important;color:#163300;}
-body.role-helper #s-home .cr .lab svg{stroke:#163300;}
-body.role-helper #s-home .cr .split div{background:#fff;}
-body.role-helper #s-home .cr .acts .w{background:#163300;color:#fff;}
+/* Helfer und Betreuer wie die Senioren-Startseite: weiße Fläche, helle Karten ohne Rahmen, Wise-Grün für die Hauptkarte und Knöpfe, Dunkelgrün für Text und Akzente */
+#roleHome .rh-items,#roleHome .rh-row .amt{color:#163300;}
+#roleHome .rh-prog,#roleHome .rh-ok,#roleHome .rh-tag{background:var(--matte-mint);color:#163300;}
+#roleHome .rh-ok svg{stroke:#163300;}
+#roleHome .rh-tag.green{background:var(--wz-lime);}
+#roleHome .rh-tag.warm{background:#163300;color:#fff;}
+#roleHome .rh-status i{background:#163300;}
+#roleHome .rh-chips button:not(.on){background:#fff;}
+#roleHome .cr,#roleHome .rh-card:has(.rh-av.lg){background:var(--wz-lime) !important;color:#163300;border-radius:24px;}
+#roleHome .cr .lab svg{stroke:#163300;}
+#roleHome .cr .split div,#roleHome .rh-av.lg{background:#fff;}
+#roleHome .rh-card:has(.rh-av.lg) small{color:#163300;}
+#roleHome .cr .acts .w,#roleHome .rh-card:has(.rh-av.lg) .rh-btn.pri{background:#163300;color:#fff;}
